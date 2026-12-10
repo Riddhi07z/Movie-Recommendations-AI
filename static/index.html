@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineMatch – Movie Recommendation System</title>
+  <meta name="description" content="Find your next favourite movie with content-based, collaborative and hybrid machine-learning recommendations.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>try{var t=localStorage.getItem('theme-cm');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav" id="navbar">
+    <div class="wrap nav-in">
+      <a href="#home" class="logo"><i class="bi bi-film"></i><span>CINE<b>MATCH</b></span></a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#home">Home</a><a href="#recommend">Recommend</a><a href="#trending">Browse</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="round-btn" id="themeToggle" type="button" aria-label="Toggle light / dark mode"><i class="bi bi-brightness-high-fill i-sun"></i><i class="bi bi-moon-stars-fill i-moon"></i></button>
+        <button class="round-btn menu-btn" id="menuBtn" type="button" aria-label="Menu"><i class="bi bi-list"></i></button>
+      </div>
+    </div>
+    <div class="m-menu" id="mobileMenu"><a href="#home">Home</a><a href="#recommend">Recommend</a><a href="#trending">Browse</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+  </header>
+
+  <main>
+    <section id="home" class="hero">
+      <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy reveal">
+          <span class="kicker"><i class="bi bi-stars"></i> Machine-learning movie matching</span>
+          <h1>FIND YOUR NEXT<br><span class="gold">FAVOURITE</span> MOVIE.</h1>
+          <p class="lead">Tell us a film you love. Our recommender compares genres, the taste of thousands of viewers and hidden rating patterns to suggest what to watch next.</p>
+          <div class="search-box" id="heroSearchBox">
+            <i class="bi bi-search"></i>
+            <input id="heroSearch" type="text" autocomplete="off" placeholder="Search a movie you like… e.g. Inception">
+            <button class="btn-red ripple" id="heroGo" type="button">Recommend</button>
+            <ul class="suggest" id="heroSuggest" hidden></ul>
+          </div>
+          <div class="quick">Try: <button data-quick="Interstellar">Interstellar</button><button data-quick="Toy Story">Toy Story</button><button data-quick="The Conjuring">The Conjuring</button><button data-quick="Titanic">Titanic</button></div>
+        </div>
+        <div class="wall reveal" aria-hidden="true" id="posterWall"><div class="col"></div><div class="col"></div><div class="col"></div></div>
+      </div>
+      <div class="wrap">
+        <div class="stats reveal">
+          <div><b><span data-count="0" id="stMovies">0</span></b><small>movies</small></div>
+          <div><b><span data-count="0" id="stUsers">0</span></b><small>viewers</small></div>
+          <div><b><span data-count="0" id="stRatings">0</span></b><small>ratings analysed</small></div>
+          <div><b id="stRmse">–</b><small>test error (RMSE, lower is better)</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="recommend" class="section">
+      <div class="wrap">
+        <div class="head reveal"><span class="kicker"><i class="bi bi-ticket-perforated"></i> Get recommendations</span><h2>THREE WAYS TO FIND A MOVIE</h2></div>
+        <div class="tabs reveal" role="tablist">
+          <button class="tab active" data-tab="similar" role="tab"><i class="bi bi-collection-play"></i><span>Similar to a movie</span></button>
+          <button class="tab" data-tab="user" role="tab"><i class="bi bi-person-video3"></i><span>For a viewer</span></button>
+          <button class="tab" data-tab="taste" role="tab"><i class="bi bi-hand-thumbs-up"></i><span>Build my taste</span></button>
+        </div>
+
+        <div class="panel active" id="tab-similar">
+          <div class="control reveal">
+            <div class="ctl-search" id="simSearchBox">
+              <i class="bi bi-search"></i>
+              <input id="simSearch" type="text" autocomplete="off" placeholder="Search for a movie…">
+              <ul class="suggest" id="simSuggest" hidden></ul>
+            </div>
+            <div class="seg" id="methodSeg">
+              <button data-method="content" title="Compares genres & era (TF-IDF + cosine)">Content</button>
+              <button data-method="collaborative" title="Compares what the same viewers rated (item-based filtering)">Collaborative</button>
+              <button data-method="hybrid" class="active" title="Blend of both">Hybrid</button>
+            </div>
+          </div>
+          <div class="selected" id="simSelected" hidden></div>
+          <div class="empty" id="simEmpty"><i class="bi bi-film"></i><p>Search for a movie above to see similar titles.</p></div>
+          <div id="simOut" hidden>
+            <div class="grid" id="simGrid"></div>
+            <div class="card-x chart-wrap"><div class="card-h"><h5>Match strength</h5><span class="pill" id="simMs"></span></div><div class="cbox"><canvas id="simChart"></canvas></div></div>
+          </div>
+        </div>
+
+        <div class="panel" id="tab-user">
+          <div class="control">
+            <div class="ctl-search">
+              <i class="bi bi-hash"></i>
+              <input id="userId" type="text" inputmode="numeric" autocomplete="off" placeholder="Viewer ID (1 – 7460)">
+            </div>
+            <button class="btn-red ripple" id="userGo" type="button"><i class="bi bi-play-fill"></i> Recommend</button>
+            <button class="btn-line ripple" id="userRandom" type="button"><i class="bi bi-shuffle"></i> Surprise me</button>
+          </div>
+          <div class="field-err" id="userErr"></div>
+          <div class="empty" id="userEmpty"><i class="bi bi-person-video3"></i><p>Enter a viewer ID (or press <b>Surprise me</b>). The model predicts what that person will rate highly among movies they haven't seen.</p></div>
+          <div id="userOut" hidden>
+            <div class="profile card-x">
+              <div class="avatar"><i class="bi bi-person-fill"></i></div>
+              <div class="pf-info"><h3 id="pfName">Viewer</h3><p id="pfSub"></p></div>
+              <div class="pf-chart"><canvas id="genreChart"></canvas></div>
+            </div>
+            <h4 class="row-title">Their highest-rated movies</h4>
+            <div class="strip" id="userLiked"></div>
+            <h4 class="row-title">Recommended for them <small>predicted star rating</small></h4>
+            <div class="grid" id="userGrid"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="tab-taste">
+          <div class="taste-head">
+            <p>Rate <b>at least 3</b> movies you have seen. Click the stars. Then we build your taste profile and recommend new movies.</p>
+            <div class="taste-actions">
+              <span class="pill" id="tasteCount">0 rated</span>
+              <button class="btn-line ripple" id="tasteShuffle" type="button"><i class="bi bi-shuffle"></i> Show other movies</button>
+              <button class="btn-red ripple" id="tasteGo" type="button" disabled><i class="bi bi-magic"></i> Recommend</button>
+            </div>
+          </div>
+          <div class="grid rate-grid" id="tasteGrid"></div>
+          <div id="tasteOut" hidden><h4 class="row-title">Picked for you <small>predicted star rating</small></h4><div class="grid" id="tasteResults"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="trending" class="section alt">
+      <div class="wrap">
+        <div class="head reveal"><span class="kicker"><i class="bi bi-fire"></i> Browse</span><h2>TRENDING IN THE DATASET</h2></div>
+        <div class="filters reveal">
+          <div class="chips" id="genreChips"></div>
+          <div class="seg small" id="sortSeg"><button data-sort="popular" class="active">Most rated</button><button data-sort="top">Top rated</button><button data-sort="new">Newest</button></div>
+        </div>
+        <div class="grid" id="trendGrid"></div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap">
+        <div class="head reveal"><span class="kicker"><i class="bi bi-cpu"></i> Under the hood</span><h2>HOW THE RECOMMENDER WORKS</h2></div>
+        <div class="how-grid">
+          <div class="how reveal"><span class="no">01</span><i class="bi bi-tags"></i><h4>Content-based</h4><p>Every movie becomes a vector from its <b>genres</b> and decade using <b>TF-IDF</b>. Movies whose vectors point the same way (<b>cosine similarity</b>) are recommended.</p><code>sim(A,B) = A·B / (‖A‖‖B‖)</code></div>
+          <div class="how reveal"><span class="no">02</span><i class="bi bi-people"></i><h4>Collaborative</h4><p>Learns from <b>viewer behaviour</b>. Movies that the same people rate above their own average are similar. A matrix-factorisation (<b>SVD-style, ALS</b>) model also predicts missing ratings.</p><code>r̂ = μ + b<sub>u</sub> + b<sub>i</sub> + p<sub>u</sub>·q<sub>i</sub></code></div>
+          <div class="how reveal"><span class="no">03</span><i class="bi bi-diagram-3"></i><h4>Hybrid</h4><p>Blends both: content similarity (45%) + collaborative similarity (55%). It fixes the cold-start weakness of collaborative filtering and the “same-genre-only” weakness of content filtering.</p><code>0.45·content + 0.55·collab</code></div>
+        </div>
+        <div class="card-x metrics reveal">
+          <div class="card-h"><h5>How accurate are the rating predictions?</h5><span class="pill">Tested on 68k unseen ratings</span></div>
+          <div class="row-2"><div class="cbox"><canvas id="metricChart"></canvas></div>
+            <div><table class="tbl"><thead><tr><th>Model</th><th class="r">RMSE ↓</th></tr></thead><tbody id="metricBody"></tbody></table>
+            <p class="note">RMSE = typical error in stars (1–5). The factorisation model is the best of the four, but gains over simple baselines are modest, which is normal for sparse Twitter-style rating data.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section alt">
+      <div class="wrap narrow">
+        <div class="head reveal"><span class="kicker"><i class="bi bi-question-circle"></i> FAQ</span><h2>QUESTIONS &amp; ANSWERS</h2></div>
+        <div class="faq reveal">
+          <details open><summary>Where does the data come from?</summary><p>The <b>MovieTweetings</b> dataset (Dooms, De Pessemier &amp; Martens, 2013): real movie ratings that people posted on Twitter, linked to IMDb titles and genres. We use the 1,783 movies that have at least 100 ratings and the viewers who rated at least 20 of them. This project is not affiliated with IMDb or Twitter/X.</p></details>
+          <details><summary>Why do some movies have no poster?</summary><p>The dataset has no images, so each movie gets a generated poster whose colour comes from its main genre.</p></details>
+          <details><summary>What is a “cold start”?</summary><p>A brand-new viewer has no history, so collaborative filtering cannot work. “Build my taste” solves this: you rate a few movies and the model infers your hidden-factor profile on the spot.</p></details>
+          <details><summary>Are the predictions guaranteed?</summary><p>No. They are statistical estimates. Typical error is about ±0.65 stars on the 1–5 scale.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <a href="#home" class="logo center"><i class="bi bi-film"></i><span>CINE<b>MATCH</b></span></a>
+      <p>Made with <span class="heart">❤️</span> using <b>Python</b> · <b>Scikit-learn</b> · <b>Machine Learning</b></p>
+      <small>© <span id="year"></span> CineMatch · Educational project · Data: MovieTweetings</small>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
